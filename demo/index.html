@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#08090d">
+<title>הכסף שלי · דמו</title>
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="icon" href="../icon-192.png">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #08090d; --card: #12141c; --card-2: #1b1e2a; --hair: rgba(255,255,255,.07);
+    --text: #eef0f6; --text-2: #a4a9bb; --text-3: #70768b;
+    --orange: #e76624; --aqua: #00a888; --good: #2fbf71; --warning: #fbb315; --critical: #eb6263;
+    --accent: #dcc08e; --accent-ink: #17130a;
+    --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+    --tg-top: 0px; --tg-bottom: 0px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 -apple-system, "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+    padding: calc(var(--sat) + var(--tg-top) + 14px) 14px calc(var(--sab) + var(--tg-bottom) + 96px); min-height: 100vh; overscroll-behavior-y: contain; }
+  .glow { position: fixed; inset: 0 0 auto 0; height: 300px; pointer-events: none; background: radial-gradient(60% 100% at 85% 0%, rgba(231,102,36,.32), transparent 70%); }
+  header { position: relative; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  header img { width: 44px; height: 44px; border-radius: 12px; }
+  h1 { font-size: 22px; margin: 0; line-height: 1.2; }
+  .tagline { color: var(--text-2); font-size: 14px; }
+  .banner { position: relative; background: rgba(251,179,21,.1); border: 1px solid rgba(251,179,21,.35); color: #ffd98a; border-radius: 14px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+  .card { position: relative; background: var(--card); border: 1px solid var(--hair); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; color: var(--text-2); font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+  .card h2 small { color: var(--text-3); font-weight: 400; font-size: 13px; }
+  .big { font-size: 34px; font-weight: 700; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+  .sub { color: var(--text-2); font-size: 14px; }
+  .bar { height: 8px; background: var(--card-2); border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f0883e, var(--orange)); border-radius: 99px; transition: width .7s cubic-bezier(.2,.8,.2,1); }
+  .row { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--hair); }
+  .row:first-of-type { border-top: 0; }
+  .row b { font-weight: 600; }
+  .row .r { text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row .mute, .mute { color: var(--text-3); font-size: 13px; }
+  .tx { width: 100%; background: none; border: 0; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+  .chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--card-2); color: var(--text-2); }
+  .btn { display: block; width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; margin-top: 10px; }
+  .btn.ghost { background: var(--card-2); color: var(--text); font-weight: 600; }
+  .btn:active { transform: scale(.98); }
+  .chk { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--hair); font-size: 15px; }
+  .chk:first-of-type { border-top: 0; }
+  .chk .i { flex: none; width: 22px; text-align: center; font-weight: 700; }
+  .ok .i { color: var(--good); } .no .i { color: var(--critical); } .na .i { color: var(--warning); }
+  .chk span { color: var(--text-3); font-size: 13px; display: block; direction: ltr; text-align: right; }
+  nav { position: fixed; inset: auto 0 0 0; display: flex; background: rgba(12,13,19,.96); border-top: 1px solid var(--hair); padding: 8px 8px calc(8px + var(--sab) + var(--tg-bottom)); z-index: 5; }
+  nav button { flex: 1; background: none; border: 0; color: var(--text-3); font: inherit; font-size: 13px; padding: 8px 4px; border-radius: 12px; cursor: pointer; }
+  nav button.on { color: var(--text); background: var(--card-2); }
+  .sheetbg { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 9; }
+  .sheet { position: fixed; inset: auto 0 0 0; background: var(--card); border-radius: 22px 22px 0 0; padding: 10px 16px calc(18px + var(--sab) + var(--tg-bottom)); transform: translateY(105%); transition: transform .32s cubic-bezier(.2,.8,.2,1); z-index: 10; max-height: 86vh; overflow-y: auto; }
+  .open .sheetbg { opacity: 1; pointer-events: auto; } .open .sheet { transform: none; }
+  .grab { width: 40px; height: 4px; border-radius: 9px; background: var(--card-2); margin: 0 auto 12px; }
+  label { display: block; color: var(--text-2); font-size: 13px; margin: 10px 0 4px; }
+  .inp { width: 100%; min-height: 46px; background: var(--card-2); border: 1px solid var(--hair); color: var(--text); border-radius: 12px; padding: 9px 11px; font: inherit; font-size: 16px; }
+  .toast { position: fixed; inset: auto 16px calc(110px + var(--sab)) 16px; background: #1f2433; border: 1px solid var(--hair); border-radius: 14px; padding: 12px 14px; text-align: center; opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; z-index: 20; }
+  .toast.on { opacity: 1; transform: none; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<header><img src="../icon-192.png" alt=""><div><h1>הכסף שלי</h1><div class="tagline">גרסת דמו לבדיקה באייפון</div></div></header>
+<div class="banner">כל המספרים כאן מומצאים. הדף לא מחובר לשום חשבון ולא שולח שום מידע.</div>
+
+<main id="p-month">
+  <section class="card"><h2>הוצאות החודש <small>דצמבר</small></h2>
+    <div class="big">4,820 ₪</div><div class="sub">מתוך יעד של 7,500 ₪. נשארו 13 ימים.</div>
+    <div class="bar"><i data-w="64"></i></div><div class="mute">64% מהיעד, 58% מהחודש עבר</div></section>
+  <section class="card"><h2>החיוב הבא <small>לפי כרטיס</small></h2>
+    <div class="row"><div><b>ישראכרט ‎4821</b><div class="mute">יורד ב-2 בינואר מ-One Zero</div></div><div class="r">2,940 ₪</div></div>
+    <div class="row"><div><b>מקס ‎7730</b><div class="mute">יורד ב-10 בינואר מאוצר החייל</div></div><div class="r">1,180 ₪</div></div></section>
+  <section class="card"><h2>תנועות אחרונות <small>לחצי על שורה לעריכה</small></h2><div id="txs"></div></section>
+</main>
+
+<main id="p-home" hidden>
+  <section class="card"><h2>דיור וחשבונות <small>30 הימים הבאים</small></h2>
+    <div class="row"><div><b>שכירות</b><div class="mute">10 בינואר · הוראת קבע</div></div><div class="r">5,200 ₪</div></div>
+    <div class="row"><div><b>ארנונה</b><div class="mute">15 בינואר · כל חודשיים</div></div><div class="r">620 ₪</div></div>
+    <div class="row"><div><b>חשמל</b><div class="mute">בערך 20 בינואר · משתנה</div></div><div class="r">כ-310 ₪</div></div>
+    <div class="row"><div><b>ביטוח רכב</b><div class="mute">חידוש ב-3 בפברואר · כדאי להשוות מחירים</div></div><div class="r">3,400 ₪</div></div></section>
+  <section class="card"><h2>תשלומים פתוחים</h2>
+    <div class="row"><div><b>מקרר</b><div class="mute">תשלום 4 מתוך 10</div></div><div class="r">נשארו 2,100 ₪</div></div>
+    <div class="bar"><i data-w="40"></i></div></section>
+</main>
+
+<main id="p-test" hidden>
+  <section class="card"><h2>בדיקות אוטומטיות <small id="score"></small></h2><div id="checks"></div>
+    <button class="btn" id="b-home">הוספה למסך הבית</button>
+    <button class="btn ghost" id="b-buzz">בדיקת רטט</button>
+    <button class="btn ghost" id="b-copy">העתקת התוצאות</button>
+    <div class="mute" style="margin-top:10px">אחרי הבדיקה: צלמי את המסך הזה ושלחי לאסף.</div></section>
+  <section class="card"><h2>מה לבדוק ביד</h2>
+    <div class="chk"><div class="i">1</div><div>לגלול למעלה ולמטה. הגלילה חלקה, והאפליקציה לא נסגרת בהחלקה למטה.</div></div>
+    <div class="chk"><div class="i">2</div><div>בלשונית "החודש", ללחוץ על תנועה. החלון נפתח מלמטה, והמקלדת לא מכסה את השדות.</div></div>
+    <div class="chk"><div class="i">3</div><div>לשמור שינוי. מופיעה הודעה, ואמור להיות רטט קל.</div></div>
+    <div class="chk"><div class="i">4</div><div>הכותרת לא מוסתרת מתחת לכפתורים של טלגרם, והסרגל למטה לא חתוך.</div></div>
+    <div class="chk"><div class="i">5</div><div>לסגור ולפתוח שוב. מונה הפתיחות למעלה עולה ב-1.</div></div></section>
+</main>
+
+<nav><button data-p="month" class="on">החודש</button><button data-p="home">משק בית</button><button data-p="test">בדיקות</button></nav>
+
+<div id="sh"><div class="sheetbg"></div><div class="sheet"><div class="grab"></div>
+  <b id="sh-t">עריכת תנועה</b>
+  <label>שם תצוגה</label><input class="inp" id="f-name" placeholder="למשל: סופר שכונתי">
+  <label>קטגוריה</label><select class="inp" id="f-cat"><option>סופר</option><option>מסעדות ובתי קפה</option><option>דלק</option><option>כלבה</option><option>דיור</option></select>
+  <label>סכום ₪</label><input class="inp" id="f-amt" type="number" inputmode="decimal" step="0.01">
+  <label>תאריך</label><input class="inp" id="f-date" type="date">
+  <button class="btn" id="f-save">שמירה</button><button class="btn ghost" id="f-x">ביטול</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var tg = window.Telegram && Telegram.WebApp, inTg = !!(tg && tg.initData);
+  var $ = function (id) { return document.getElementById(id); };
+  var res = [];
+  function ver(v) { try { return inTg && tg.isVersionAtLeast(v); } catch (e) { return false; } }
+  function add(name, state, detail) { res.push({ name: name, state: state, detail: detail || '' }); }
+  function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); setTimeout(function () { el.classList.remove('on'); }, 1800); }
+  function buzz() { try { if (inTg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); else if (navigator.vibrate) navigator.vibrate(15); } catch (e) {} }
+
+  // ---- demo transactions ----
+  var TX = [['סופר שכונתי', 'סופר', 186.4, '17/12'], ['תחנת דלק', 'דלק', 240, '16/12'], ['קפה בבוקר', 'מסעדות ובתי קפה', 19, '16/12'], ['וטרינר', 'כלבה', 320, '15/12'],
+    ['חנות לחיות', 'כלבה', 142.9, '14/12'], ['מסעדה', 'מסעדות ובתי קפה', 164, '13/12'], ['בית מרקחת', 'בריאות', 58.7, '12/12'], ['חניון', 'רכב', 24, '12/12'],
+    ['סופר שכונתי', 'סופר', 97.2, '11/12'], ['אינטרנט', 'דיור', 99, '10/12'], ['מונית', 'תחבורה', 46, '09/12'], ['ספרים', 'פנאי', 88, '08/12']];
+  $('txs').innerHTML = TX.map(function (t, i) {
+    return '<button class="tx row" data-i="' + i + '"><div><b>' + t[0] + '</b><div class="mute">' + t[3] + ' · <span class="chip">' + t[1] + '</span></div></div><div class="r">' + t[2].toLocaleString('en-US') + ' ₪</div></button>';
+  }).join('');
+  setTimeout(function () { [].forEach.call(document.querySelectorAll('.bar i'), function (b) { b.style.width = b.getAttribute('data-w') + '%'; }); }, 150);
+
+  // ---- tabs ----
+  [].forEach.call(document.querySelectorAll('nav button'), function (b) {
+    b.addEventListener('click', function () {
+      [].forEach.call(document.querySelectorAll('nav button'), function (x) { x.classList.toggle('on', x === b); });
+      ['month', 'home', 'test'].forEach(function (p) { $('p-' + p).hidden = p !== b.getAttribute('data-p'); });
+      window.scrollTo(0, 0); buzz();
+      setTimeout(function () { [].forEach.call(document.querySelectorAll('.bar i'), function (x) { x.style.width = x.getAttribute('data-w') + '%'; }); }, 50);
+    });
+  });
+
+  // ---- bottom sheet ----
+  function openSheet(i) { var t = TX[i]; $('f-name').value = t[0]; $('f-cat').value = t[1]; $('f-amt').value = t[2]; $('f-date').value = '2026-12-' + t[3].slice(0, 2);
+    $('sh').classList.add('open'); if (inTg && tg.BackButton) { tg.BackButton.show(); } }
+  function closeSheet() { $('sh').classList.remove('open'); document.activeElement && document.activeElement.blur(); if (inTg && tg.BackButton) tg.BackButton.hide(); }
+  $('txs').addEventListener('click', function (e) { var b = e.target.closest('.tx'); if (b) { buzz(); openSheet(+b.getAttribute('data-i')); } });
+  $('f-x').addEventListener('click', closeSheet);
+  document.querySelector('.sheetbg').addEventListener('click', closeSheet);
+  $('f-save').addEventListener('click', function () { closeSheet(); try { inTg && tg.HapticFeedback.notificationOccurred('success'); } catch (e) {} toast('נשמר (בדמו לא נשמר שום דבר באמת)'); });
+  if (inTg && tg.BackButton) try { tg.BackButton.onClick(closeSheet); } catch (e) {}
+
+  // ---- Telegram setup + checks ----
+  var opens = 1;
+  try { opens = (+localStorage.getItem('hkdemo_opens') || 0) + 1; localStorage.setItem('hkdemo_opens', String(opens)); add('אחסון רגיל (localStorage)', 'ok', 'פתיחה מספר ' + opens); }
+  catch (e) { add('אחסון רגיל (localStorage)', 'no', String(e.message || e)); }
+
+  if (!inTg) {
+    add('רץ בתוך טלגרם', 'no', 'הדף נפתח בדפדפן רגיל. שאר הבדיקות רלוונטיות רק בטלגרם.');
+    render(); return;
+  }
+  add('רץ בתוך טלגרם', 'ok', 'platform=' + tg.platform + ' · version=' + tg.version);
+  add('זיהוי משתמשת חתום (initData)', tg.initData && tg.initData.indexOf('hash=') >= 0 ? 'ok' : 'no', tg.initData ? 'התקבל, ' + tg.initData.length + ' תווים' : 'חסר');
+  try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#08090d'); tg.setBackgroundColor && tg.setBackgroundColor('#08090d'); tg.setBottomBarColor && tg.setBottomBarColor('#0c0d13'); } catch (e) {}
+
+  function insets() {
+    var s = tg.safeAreaInset || {}, c = tg.contentSafeAreaInset || {};
+    document.documentElement.style.setProperty('--tg-top', ((s.top || 0) + (c.top || 0)) + 'px');
+    document.documentElement.style.setProperty('--tg-bottom', (s.bottom || 0) + 'px');
+    return 'safe ' + (s.top || 0) + '/' + (s.bottom || 0) + ' · content ' + (c.top || 0) + '/' + (c.bottom || 0);
+  }
+  try { tg.onEvent('safeAreaChanged', insets); tg.onEvent('contentSafeAreaChanged', insets); tg.onEvent('fullscreenChanged', function () { insets(); }); } catch (e) {}
+
+  if (ver('7.7')) { try { tg.disableVerticalSwipes(); add('ביטול סגירה בהחלקה למטה', tg.isVerticalSwipesEnabled === false ? 'ok' : 'na', 'isVerticalSwipesEnabled=' + tg.isVerticalSwipesEnabled); } catch (e) { add('ביטול סגירה בהחלקה למטה', 'no', String(e.message || e)); } }
+  else add('ביטול סגירה בהחלקה למטה', 'no', 'דורש גרסה 7.7');
+
+  if (ver('8.0')) {
+    try { tg.onEvent('fullscreenFailed', function (e) { set('מסך מלא', 'no', (e && e.error) || 'failed'); }); tg.requestFullscreen(); } catch (e) {}
+    add('מסך מלא', 'na', 'ממתין…');
+    setTimeout(function () { set('מסך מלא', tg.isFullscreen ? 'ok' : 'na', 'isFullscreen=' + tg.isFullscreen); set('שוליים בטוחים', 'ok', insets()); }, 900);
+    add('שוליים בטוחים', 'ok', insets());
+  } else { add('מסך מלא', 'no', 'דורש גרסה 8.0'); add('שוליים בטוחים', 'na', 'רק env() של הדפדפן'); }
+
+  add('רטט (HapticFeedback)', tg.HapticFeedback && ver('6.1') ? 'ok' : 'no', 'ללחוץ על "בדיקת רטט" ולהרגיש');
+
+  if (ver('8.0') && tg.checkHomeScreenStatus) { add('קיצור במסך הבית', 'na', 'בודק…'); try { tg.checkHomeScreenStatus(function (st) { set('קיצור במסך הבית', st === 'unsupported' ? 'no' : 'ok', 'status=' + st); }); } catch (e) { set('קיצור במסך הבית', 'no', String(e.message || e)); } }
+  else add('קיצור במסך הבית', 'no', 'דורש גרסה 8.0');
+
+  function storeTest(name, obj, minVer) {
+    if (!obj || !ver(minVer)) { add(name, 'no', 'דורש גרסה ' + minVer); return; }
+    add(name, 'na', 'בודק…');
+    try {
+      obj.getItem('hkdemo_key', function (err, val) {
+        if (err) { set(name, 'no', 'read: ' + err); return; }
+        if (val) { set(name, 'ok', 'נשמר מפתיחה קודמת'); return; }
+        obj.setItem('hkdemo_key', 'k' + Date.now(), function (err2, ok) { set(name, err2 ? 'no' : 'ok', err2 ? 'write: ' + err2 : 'נכתב עכשיו. לפתוח שוב כדי לוודא שנשמר'); });
+      });
+    } catch (e) { set(name, 'no', String(e.message || e)); }
+  }
+  storeTest('אחסון מאובטח (SecureStorage)', tg.SecureStorage, '9.0');
+  storeTest('אחסון במכשיר (DeviceStorage)', tg.DeviceStorage, '9.0');
+
+  function set(name, state, detail) { for (var i = 0; i < res.length; i++) if (res[i].name === name) { res[i].state = state; res[i].detail = detail || ''; } render(); }
+  render();
+
+  $('b-home').addEventListener('click', function () { if (ver('8.0') && tg.addToHomeScreen) { try { tg.addToHomeScreen(); } catch (e) { toast('לא נתמך כאן'); } } else toast('לא נתמך בגרסה הזו של טלגרם'); });
+  try { tg.onEvent('homeScreenAdded', function () { set('קיצור במסך הבית', 'ok', 'נוסף עכשיו'); toast('נוסף למסך הבית'); }); } catch (e) {}
+
+  function render() {
+    var sym = { ok: '✓', no: '✗', na: '•' };
+    $('checks').innerHTML = res.map(function (r) { return '<div class="chk ' + r.state + '"><div class="i">' + sym[r.state] + '</div><div>' + r.name + '<span>' + r.detail + '</span></div></div>'; }).join('');
+    $('score').textContent = res.filter(function (r) { return r.state === 'ok'; }).length + ' מתוך ' + res.length + ' תקין';
+  }
+  window.__render = render;
+})();
+// buttons that also work outside Telegram
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, tg = window.Telegram && Telegram.WebApp;
+  $('b-buzz').addEventListener('click', function () { try { if (tg && tg.initData && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success'); else if (navigator.vibrate) navigator.vibrate(30); } catch (e) {} });
+  $('b-copy').addEventListener('click', function () {
+    var t = [].map.call(document.querySelectorAll('#checks .chk'), function (c) { return c.innerText.replace(/\n+/g, ' | '); }).join('\n') + '\n' + navigator.userAgent;
+    var done = function () { var el = $('toast'); el.textContent = 'הועתק. אפשר להדביק בהודעה'; el.classList.add('on'); setTimeout(function () { el.classList.remove('on'); }, 1800); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () {});
+  });
+})();
+</script>
+</body>
+</html>
