@@ -23,6 +23,10 @@
   // ---------- 1. inside Telegram, with signed data ----------
   if (!W || !W.initData || !C.API_URL) { screen(T.onlyTelegram); return; }
   try { W.ready(); W.expand(); if (W.disableVerticalSwipes) W.disableVerticalSwipes(); } catch (e) {}
+  // full screen on phones only (Bot API 8.0; on a computer it would fill the whole screen): Telegram's title bar goes away, only its close and menu buttons float at the top.
+  // gate.css keeps the page below them (--tg-content-safe-area-inset-top). The colours match the page, for older versions too.
+  try { W.setHeaderColor('#08090d'); W.setBackgroundColor('#08090d'); if (W.setBottomBarColor) W.setBottomBarColor('#08090d'); } catch (e) {}
+  try { if (/^(ios|android)$/.test(W.platform) && W.requestFullscreen && W.isVersionAtLeast && W.isVersionAtLeast('8.0') && !W.isFullscreen) W.requestFullscreen(); } catch (e) {}
 
   // ---------- 2. the opening is fresh (the server refuses after a day anyway; this says why) ----------
   function expired() {

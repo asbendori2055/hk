@@ -685,7 +685,7 @@
       '<div><div class="l">יעד חודשי</div><div class="v num">' + fmt(tAll) + '</div><div class="d">כולל טיפול אישי</div></div>' +
       '<div><div class="l">חיסכון בגמישות</div><div class="v num ' + (saveM > 0 ? 'good' : '') + '">' + fmt(saveM) + '</div><div class="d">לחודש, אם עומדים ביעד</div></div>' +
       '<div><div class="l">בשנה</div><div class="v num ' + (saveM > 0 ? 'good' : '') + '">' + fmt(saveM * 12) + '</div><div class="d">מ-' + fmt(avgFlex) + ' ל-' + fmt(tFlex) + ' בחודש</div></div></div>',
-      '<div class="note">היעדים לומדים: פעם בשבועיים המערכת מחשבת לכל קטגוריה "יעד נלמד" (90% מהממוצע המייצג של 6 חודשים, בלי חודשי אירועים ובלי מה שסימנת כחד-פעמי), ומזיזה את היעד חצי דרך אליו, עד 30%. קטגוריה במצב "ידני" לא זזה.</div><div class="note">היעדים צפופים: מתחת לממוצע בקטגוריות הגמישות. <b>טיפול אישי</b> התחיל בנובמבר, אז הממוצע שלו לא מייצג, והיעד שלו הוא העלות הצפויה ולא חיסכון. הוצאות חד-פעמיות (אלקטרוניקה, העברות) מקבלות יעד 0 ומתוכננות כאירועים, כמו הסקי.</div>' +
+      '<div class="note">היעדים לומדים: פעם בשבועיים המערכת מחשבת לכל קטגוריה "יעד נלמד" (90% מהממוצע המייצג של 6 חודשים, בלי חודשי אירועים ובלי מה שסימנת כחד-פעמי), ומזיזה את היעד חצי דרך אליו, עד 30%. קטגוריה במצב "ידני" לא זזה.</div><div class="note">היעדים צפופים: מתחת לממוצע בקטגוריות הגמישות. ' + (meData().note ? esc(meData().note) + ' ' : '') + 'הוצאות חד-פעמיות (אלקטרוניקה, העברות) מקבלות יעד 0 ומתוכננות כאירועים.</div>' +
       '<div class="foot">עריכה: בגיליון, לשונית "יעדים". שינוי שם, סכום או אירוע חדש מופיע כאן אחרי רענון.</div>', 'איך נקבעו היעדים');
 
     // per category table
@@ -1519,6 +1519,7 @@
       var ms = []; for (var k = 5; k >= 0; k--) { var x = addM(m, -k); if (x >= D.months[0]) ms.push(x); }
       var nets = ms.map(function (x) { return incKnown(x) ? Math.round(inc(x) - exp(x)) : null; });
       var o6 = baseOpts({ lines: [{ v: avgLine(nets), label: 'ממוצע', color: '#fbb315' }] });
+      o6.layout = { padding: { right: 22 } }; // as wide as the value axis on the left, so the bars sit in the middle of the card
       o6.onClick = function (e, els) { if (els.length) { S.month = ms[els[0].index]; render(); window.scrollTo(0, 0); } };
       o6.plugins.tooltip.callbacks.afterLabel = function (c) { var x = ms[c.dataIndex]; return incKnown(x) ? 'הכנסות ' + fmtT(inc(x)) + ' · הוצאות ' + fmtT(exp(x)) : 'אין נתוני הכנסות'; };
       mk('ch-six', { type: 'bar', data: { labels: ms.map(function (x) { return MSHORT[+x.slice(5, 7) - 1]; }), datasets: [{ label: 'נטו', data: nets,

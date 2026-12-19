@@ -10,8 +10,8 @@
     /* the one chrome accent (controls, never data) */
     --accent: #dcc08e; --accent-ink: #17130a; --accent-soft: rgba(220,192,142,.11);
     --r: 20px; --r-s: 12px;
-    --f: "IBM Plex Sans Hebrew", "Assistant", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
-    --fd: "Frank Ruhl Libre", "David Libre", "Times New Roman", serif;
+    --f: "Assistant", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+    --fd: var(--f);
     --ease: cubic-bezier(.2,.7,.2,1);
     --sab: env(safe-area-inset-bottom, 0px);
   }
