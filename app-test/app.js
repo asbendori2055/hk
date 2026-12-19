@@ -1526,7 +1526,7 @@
     o = o || {};
     var opts = { maintainAspectRatio: false, animation: chDur() ? { duration: chDur(), easing: 'easeOutQuart' } : false, interaction: { mode: 'index', intersect: false },
       scales: { x: { reverse: false, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, font: { size: 10.5 } } },
-        y: { position: 'left', grid: { color: '#222635' }, border: { display: false }, ticks: { font: { size: 10.5 }, maxTicksLimit: 4, callback: function (v) { return kfmtT(v); } } } },
+        y: { position: 'left', afterFit: function (a) { a.width = Math.min(a.width, 40); }, grid: { color: '#222635' }, border: { display: false }, ticks: { font: { size: 10.5 }, maxTicksLimit: 4, callback: function (v) { return kfmtT(v); } } } },
       plugins: { legend: { display: !!o.legend, rtl: true, labels: { boxWidth: 9, boxHeight: 9, font: { size: 11 } } },
         tooltip: Object.assign({}, tip, { callbacks: { label: function (c) { return ' ' + (c.dataset.label ? c.dataset.label + ': ' : '') + (c.raw == null ? '—' : fmtT(c.raw)); } } }) } };
     opts.plugins.targetLine = { lines: (o.lines || []).concat(o.annotationLine != null ? [{ v: o.annotationLine, label: 'יעד', color: '#eceef6' }] : []) };
@@ -1538,8 +1538,10 @@
     opt.lines.forEach(function (L, i) {
       if (L.v == null) return; var y = ch.scales.y.getPixelForValue(L.v);
       ctx.save(); ctx.strokeStyle = L.color; ctx.setLineDash(L.dash || [4, 4]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ch.chartArea.left, y); ctx.lineTo(ch.chartArea.right, y); ctx.stroke();
-      ctx.fillStyle = L.color; ctx.font = '600 10.5px sans-serif'; ctx.textAlign = 'right'; ctx.direction = 'rtl';
-      ctx.fillText(L.label + ' ' + (L.fmt ? L.fmt(L.v) : fmtT(L.v)), ch.chartArea.right - 2, y + (i % 2 ? 12 : -4)); ctx.restore();
+      ctx.setLineDash([]); ctx.font = '600 10.5px ' + Chart.defaults.font.family; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+      var txt = L.label + ' ' + (L.fmt ? L.fmt(L.v) : fmtT(L.v)), w = ctx.measureText(txt).width, tx = ch.chartArea.right - 4, ty = y + (i % 2 ? 11 : -11);
+      ctx.fillStyle = 'rgba(16,18,26,.88)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(tx - w - 6, ty - 8, w + 10, 16, 6); else ctx.rect(tx - w - 6, ty - 8, w + 10, 16); ctx.fill();
+      ctx.fillStyle = L.color; ctx.fillText(txt, tx, ty); ctx.restore();
     }); } };
   // scope: draw only the charts inside this element. animate: draw in (ms or true), otherwise appear at once
   function drawCharts(scope, animate) {
