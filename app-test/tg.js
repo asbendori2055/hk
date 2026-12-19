@@ -91,7 +91,7 @@
   function start() {
     stopPoll(); HK.started = true;
     HK.installRun(); if (HK.shell) HK.shell();
-    var s = document.createElement('script'); s.src = 'app.js?v=' + encodeURIComponent(C.PAGE_VER || 0); document.body.appendChild(s);
+    var s = document.createElement('script'); s.src = 'app.js?v=' + encodeURIComponent(C.BUILD || C.PAGE_VER || 0); document.body.appendChild(s);
   }
 
   var wasRevoked = false; try { wasRevoked = sessionStorage.getItem('hk_revoked') === '1'; sessionStorage.removeItem('hk_revoked'); } catch (e) {}
