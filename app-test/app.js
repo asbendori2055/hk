@@ -1530,19 +1530,16 @@
       plugins: { legend: { display: !!o.legend, rtl: true, labels: { boxWidth: 9, boxHeight: 9, font: { size: 11 } } },
         tooltip: Object.assign({}, tip, { callbacks: { label: function (c) { return ' ' + (c.dataset.label ? c.dataset.label + ': ' : '') + (c.raw == null ? '—' : fmtT(c.raw)); } } }) } };
     opts.plugins.targetLine = { lines: (o.lines || []).concat(o.annotationLine != null ? [{ v: o.annotationLine, label: 'יעד', color: '#eceef6' }] : []) };
-    if (opts.plugins.targetLine.lines.some(function (L) { return L.v != null; })) opts.layout = { padding: { top: 22 } }; // room for the lines' key
     return opts;
   }
-  // horizontal reference lines (average, target). Their names and values are a key above the plot, never on top of the bars.
+  // horizontal reference lines (average, target) with a label at the right end
   var targetLinePlugin = { id: 'targetLine', afterDatasetsDraw: function (ch, a, opt) {
-    if (!opt || !opt.lines || !opt.lines.length) return; var ctx = ch.ctx, A = ch.chartArea, x = A.right;
-    opt.lines.forEach(function (L) {
+    if (!opt || !opt.lines || !opt.lines.length) return; var ctx = ch.ctx;
+    opt.lines.forEach(function (L, i) {
       if (L.v == null) return; var y = ch.scales.y.getPixelForValue(L.v);
-      ctx.save(); ctx.strokeStyle = L.color; ctx.setLineDash(L.dash || [4, 4]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(A.left, y); ctx.lineTo(A.right, y); ctx.stroke();
-      var ky = A.top - 13, txt = L.label + ' ' + (L.fmt ? L.fmt(L.v) : fmtT(L.v));
-      ctx.beginPath(); ctx.moveTo(x - 14, ky); ctx.lineTo(x, ky); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = '600 11.5px ' + Chart.defaults.font.family; ctx.fillStyle = L.color; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
-      ctx.fillText(txt, x - 19, ky); x -= ctx.measureText(txt).width + 36; ctx.restore();
+      ctx.save(); ctx.strokeStyle = L.color; ctx.setLineDash(L.dash || [4, 4]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ch.chartArea.left, y); ctx.lineTo(ch.chartArea.right, y); ctx.stroke();
+      ctx.fillStyle = L.color; ctx.font = '600 10.5px sans-serif'; ctx.textAlign = 'right'; ctx.direction = 'rtl';
+      ctx.fillText(L.label + ' ' + (L.fmt ? L.fmt(L.v) : fmtT(L.v)), ch.chartArea.right - 2, y + (i % 2 ? 12 : -4)); ctx.restore();
     }); } };
   // scope: draw only the charts inside this element. animate: draw in (ms or true), otherwise appear at once
   function drawCharts(scope, animate) {
@@ -1568,7 +1565,7 @@
       var ms = []; for (var k = 5; k >= 0; k--) { var x = addM(m, -k); if (x >= D.months[0]) ms.push(x); }
       var nets = ms.map(function (x) { return incKnown(x) ? Math.round(inc(x) - exp(x)) : null; });
       var o6 = baseOpts({ lines: [{ v: avgLine(nets), label: 'ממוצע', color: '#fbb315' }] });
-      o6.layout = { padding: { right: 22, top: 22 } }; // as wide as the value axis on the left, so the bars sit in the middle of the card
+      o6.layout = { padding: { right: 22 } }; // as wide as the value axis on the left, so the bars sit in the middle of the card
       o6.onClick = function (e, els) { if (els.length) { S.month = ms[els[0].index]; render(); window.scrollTo(0, 0); } };
       o6.plugins.tooltip.callbacks.afterLabel = function (c) { var x = ms[c.dataIndex]; return incKnown(x) ? 'הכנסות ' + fmtT(inc(x)) + ' · הוצאות ' + fmtT(exp(x)) : 'אין נתוני הכנסות'; };
       mk('ch-six', { type: 'bar', data: { labels: ms.map(function (x) { return MSHORT[+x.slice(5, 7) - 1]; }), datasets: [{ label: 'נטו', data: nets,
