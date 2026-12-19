@@ -1048,7 +1048,7 @@
   /** One subscription: its name (as shown everywhere), its monthly amount and its status. */
   function subSheet(desc) {
     var o = detectSubs().filter(function (x) { return x.desc === desc; })[0]; if (!o) return;
-    var stv = o.status, ST = [['פעיל', 'מנוי פעיל'], ['בוטל', 'בוטל'], ['לא מנוי', 'לא מנוי']]; // "no decision" ('') needs the server from 19.12 (Api.gs); the demo server is older
+    var stv = o.status, ST = [['פעיל', 'מנוי פעיל'], ['בוטל', 'בוטל'], ['לא מנוי', 'לא מנוי'], ['', 'בלי סימון']]; // '' = back to "to approve"
     openSheet('מנוי', '<label class="fld">שם</label><input class="inp" id="sb-n" maxlength="60" value="' + esc(o.name) + '">' +
       '<label class="fld">סכום חודשי ₪</label><input class="inp" type="number" inputmode="decimal" min="0" step="0.01" id="sb-a" value="' + (Math.round(o.amt * 100) / 100) + '">' +
       '<label class="fld">סטטוס</label><div class="pills" id="sb-s">' + ST.map(function (x) { return '<button class="chip' + (x[0] === stv ? ' on' : '') + '" data-v="' + esc(x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
@@ -1361,7 +1361,7 @@
       if (!window.Chart) return;
       S.shChart = new Chart(document.getElementById('ch-sheet'), { type: 'bar', data: { labels: ms.map(function (x) { return MSHORT[+x.slice(5, 7) - 1]; }),
         datasets: [{ data: ms.map(function (x) { return Math.round(catExp(x, c)); }), backgroundColor: ms.map(function (x) { var cc = catCol(c); return x === m ? cc : cc + '99'; }), borderRadius: 4, maxBarThickness: 16 }] },
-        options: baseOpts({ annotationLine: t, lines: [{ v: avg, label: 'ממוצע 6 ח׳', color: '#fbb315' }] }) });
+        options: lineGutter(baseOpts({ annotationLine: t, lines: [{ v: avg, label: 'ממוצע 6 ח׳', color: '#fbb315' }] })) });
     });
   }
   function txSheet(preset) {
@@ -1532,16 +1532,30 @@
     opts.plugins.targetLine = { lines: (o.lines || []).concat(o.annotationLine != null ? [{ v: o.annotationLine, label: 'יעד', color: '#eceef6' }] : []) };
     return opts;
   }
-  // horizontal reference lines (average, target) with a label at the right end
+  // horizontal reference lines (average, target). The value sits in a narrow gutter right of the plot, never on the bars;
+  // what each line means is in the card's subtitle or the sheet's header (yellow: average, white: target).
+  function lineFont() { return '600 10.5px ' + Chart.defaults.font.family; }
+  function lineText(L) { return L.fmt ? L.fmt(L.v) : kfmtT(L.v); }
+  // reserves the gutter: as wide as the longest line value
+  function lineGutter(opts) {
+    var ls = (opts.plugins.targetLine.lines || []).filter(function (L) { return L.v != null; }); if (!ls.length) return opts;
+    var ctx = document.createElement('canvas').getContext('2d'); ctx.font = lineFont();
+    var w = Math.max.apply(null, ls.map(function (L) { return ctx.measureText(lineText(L)).width; }));
+    opts.layout = { padding: { right: Math.ceil(w) + 8 } }; return opts;
+  }
   var targetLinePlugin = { id: 'targetLine', afterDatasetsDraw: function (ch, a, opt) {
-    if (!opt || !opt.lines || !opt.lines.length) return; var ctx = ch.ctx;
-    opt.lines.forEach(function (L, i) {
-      if (L.v == null) return; var y = ch.scales.y.getPixelForValue(L.v);
-      ctx.save(); ctx.strokeStyle = L.color; ctx.setLineDash(L.dash || [4, 4]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ch.chartArea.left, y); ctx.lineTo(ch.chartArea.right, y); ctx.stroke();
-      ctx.setLineDash([]); ctx.font = '600 10.5px ' + Chart.defaults.font.family; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
-      var txt = L.label + ' ' + (L.fmt ? L.fmt(L.v) : fmtT(L.v)), w = ctx.measureText(txt).width, tx = ch.chartArea.right - 4, ty = y + (i % 2 ? 11 : -11);
-      ctx.fillStyle = 'rgba(16,18,26,.88)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(tx - w - 6, ty - 8, w + 10, 16, 6); else ctx.rect(tx - w - 6, ty - 8, w + 10, 16); ctx.fill();
-      ctx.fillStyle = L.color; ctx.fillText(txt, tx, ty); ctx.restore();
+    if (!opt || !opt.lines || !opt.lines.length) return; var ctx = ch.ctx, A = ch.chartArea;
+    var ls = opt.lines.filter(function (L) { return L.v != null; }).map(function (L) { return { L: L, y: ch.scales.y.getPixelForValue(L.v) }; });
+    ls.forEach(function (o) {
+      ctx.save(); ctx.strokeStyle = o.L.color; ctx.setLineDash(o.L.dash || [4, 4]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(A.left, o.y); ctx.lineTo(A.right, o.y); ctx.stroke(); ctx.restore();
+    });
+    // labels: top to bottom, at least 12px apart, inside the plot's height
+    ls.sort(function (p, q) { return p.y - q.y; });
+    ls.forEach(function (o, i) { o.ty = Math.max(o.y, i ? ls[i - 1].ty + 12 : A.top + 5); });
+    for (var i = ls.length - 1; i >= 0; i--) ls[i].ty = Math.min(ls[i].ty, i < ls.length - 1 ? ls[i + 1].ty - 12 : A.bottom - 5);
+    ls.forEach(function (o) {
+      ctx.save(); ctx.font = lineFont(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+      ctx.fillStyle = o.L.color; ctx.fillText(lineText(o.L), A.right + 4, o.ty); ctx.restore();
     }); } };
   // scope: draw only the charts inside this element. animate: draw in (ms or true), otherwise appear at once
   function drawCharts(scope, animate) {
@@ -1550,7 +1564,7 @@
     chNext = animate && !still() ? (animate === true ? 300 : animate) : 0;
     // not drawn yet, visible (not inside a closed "more"), and inside the scope
     var need = function (id) { var el = document.getElementById(id); return el && !el.getAttribute('data-drawn') && el.offsetParent && (!scope || scope.contains(el)) ? el : null; };
-    var mk = function (id, cfg) { var el = need(id); if (!el) return; el.setAttribute('data-drawn', '1'); charts.push(new Chart(el, cfg)); };
+    var mk = function (id, cfg) { var el = need(id); if (!el) return; el.setAttribute('data-drawn', '1'); lineGutter(cfg.options); charts.push(new Chart(el, cfg)); };
     var D = S.data, m = S.month;
     // pace: cumulative by day
     if (need('ch-pace')) {
@@ -1567,7 +1581,6 @@
       var ms = []; for (var k = 5; k >= 0; k--) { var x = addM(m, -k); if (x >= D.months[0]) ms.push(x); }
       var nets = ms.map(function (x) { return incKnown(x) ? Math.round(inc(x) - exp(x)) : null; });
       var o6 = baseOpts({ lines: [{ v: avgLine(nets), label: 'ממוצע', color: '#fbb315' }] });
-      o6.layout = { padding: { right: 22 } }; // as wide as the value axis on the left, so the bars sit in the middle of the card
       o6.onClick = function (e, els) { if (els.length) { S.month = ms[els[0].index]; render(); window.scrollTo(0, 0); } };
       o6.plugins.tooltip.callbacks.afterLabel = function (c) { var x = ms[c.dataIndex]; return incKnown(x) ? 'הכנסות ' + fmtT(inc(x)) + ' · הוצאות ' + fmtT(exp(x)) : 'אין נתוני הכנסות'; };
       mk('ch-six', { type: 'bar', data: { labels: ms.map(function (x) { return MSHORT[+x.slice(5, 7) - 1]; }), datasets: [{ label: 'נטו', data: nets,

@@ -97,7 +97,9 @@
   .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--text-2); }
   .legend span { white-space: nowrap; }
   .chart { position: relative; height: 160px; }
-  .chart canvas { direction: ltr; } /* the canvas measures and aligns its own text; the RTL page around it does not change that */
+  /* Out of the flow: in an RTL box WebKit (iPhone) reports the space beside a 300px canvas as its margin, Chart.js subtracts it, and the chart
+     never grows past 300px. Absolute, the canvas has no such margin and takes the box's full width. ltr: the canvas aligns its own text. */
+  .chart canvas { position: absolute; top: 0; left: 0; direction: ltr; }
   .chart.t { height: 200px; }
   .note { background: var(--card-2); border-radius: var(--r-s); padding: 10px 12px; margin-bottom: 6px; font-size: 13px; line-height: 1.5; border-inline-start: 3px solid var(--blue); }
   .note.warn { border-inline-start-color: var(--warning); }

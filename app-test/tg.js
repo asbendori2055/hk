@@ -48,7 +48,10 @@
       return Array.prototype.map.call(new Uint8Array(h), function (x) { return (x + 256).toString(16).slice(1); }).join('');
     });
   }
-  function label() { return ((W.platform || 'web') + ' ' + (W.version || '')).slice(0, 40); }
+  // the device name in the bot's messages and the devices list. Telegram gives the platform and its own Bot API version
+  // (not the phone's system version), so the number is labelled as Telegram's: "iPhone · טלגרם API 9.6"
+  var PLATFORM = { ios: 'iPhone', android: 'Android', android_x: 'Android', macos: 'Mac', tdesktop: 'מחשב', web: 'דפדפן', weba: 'דפדפן', webk: 'דפדפן', unigram: 'Windows' };
+  function label() { var p = W.platform || 'web'; return ((PLATFORM[p] || p) + (W.version ? ' · טלגרם API ' + W.version : '')).slice(0, 40); }
 
   var polling = null;
   function stopPoll() { if (polling) { clearTimeout(polling); polling = null; } }
