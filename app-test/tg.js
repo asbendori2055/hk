@@ -6,6 +6,9 @@
   var W = window.Telegram && Telegram.WebApp;
   var app = document.getElementById('app');
   var DAY = 86400, POLL = 4000, POLL_FOR = 11 * 60000;
+  // TEST_LIFE_MIN (config.js of a test page only): the opening counts as stale after that many minutes instead of a day,
+  // so the expiry can be tested without waiting 24 hours. The server still allows the full day.
+  var TEST = C.TEST_LIFE_MIN > 0 && C.TEST_LIFE_MIN < 1440, LIFE = TEST ? C.TEST_LIFE_MIN * 60 + 60 : DAY;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /** One of the page's own screens: a title, a line, and at most one button. */
@@ -18,7 +21,7 @@
     var b = app.querySelector('.gbtn'); if (b) b.addEventListener('click', function () { b.disabled = true; onBtn(b); });
   }
   function authDate() { var m = /(?:^|&)auth_date=(\d+)/.exec(W.initData); return m ? +m[1] : 0; }
-  function stale() { return Date.now() / 1000 - authDate() > DAY - 60; }
+  function stale() { return Date.now() / 1000 - authDate() > LIFE - 60; }
 
   // ---------- 1. inside Telegram, with signed data ----------
   if (!W || !W.initData || !C.API_URL) { screen(T.onlyTelegram); return; }
@@ -32,7 +35,8 @@
   function expired() {
     // once the dashboard ran, its data is in memory and its tab bar still works: only a reload clears them
     if (HK.started) { location.reload(); return; }
-    HK.expired = true; screen(T.expired, function () { try { W.close(); } catch (e) {} });
+    HK.expired = true; screen(T.expired, function () { try { W.close(); } catch (e) {} },
+      TEST ? 'בדיקה: auth_date ' + new Date(authDate() * 1000).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + ', תוקף ' + C.TEST_LIFE_MIN + ' דקות' : '');
   }
   if (stale()) { expired(); return; }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && stale() && !HK.expired) expired(); });
