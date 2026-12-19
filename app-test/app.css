@@ -226,6 +226,7 @@
   [data-seg] { cursor: pointer; }
   .sp-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
   .sp-row select { flex: 1.6; min-width: 0; } .sp-row input { flex: 1; min-width: 0; } .sp-row .tick { flex: none; }
+  .subnm { margin-inline-end: 4px; }
   .tick { background: none; border: 1px solid var(--line); color: var(--text-2); border-radius: 10px; min-height: 34px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; transition: transform .12s var(--ease); }
   .tick.on { color: var(--good); border-color: var(--good); }
   .tick.ok { color: var(--good); }

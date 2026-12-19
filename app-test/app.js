@@ -262,7 +262,7 @@
     if (window.google && google.script && google.script.run) {
       google.script.run.withSuccessHandler(onData).withFailureHandler(function (e) {
         if (S.data) { // the kept data comes back on screen (a refresh has replaced it with the loading skeleton)
-          S.refreshing = false; if (!INTRO.on) rerender(); stampSync(); toast('לא הצלחתי לרענן. מוצגים הנתונים האחרונים שנשמרו.');
+          S.refreshing = false; if (!INTRO.on) rerender(); stampSync(); toast(navigator.onLine === false ? 'אין חיבור לאינטרנט. מוצגים הנתונים האחרונים שנשמרו.' : 'לא הצלחתי לרענן. מוצגים הנתונים האחרונים שנשמרו.');
         } else document.getElementById('app').innerHTML = '<div class="loading">לא הצלחתי לטעון: ' + esc(e && e.message || e) + '</div>';
         if (INTRO.on) { INTRO.fail = true; if (INTRO.hold) INTRO.end(0); } // the entrance was waiting for this answer
       }).getData();
@@ -686,7 +686,7 @@
       '<div><div class="l">חיסכון בגמישות</div><div class="v num ' + (saveM > 0 ? 'good' : '') + '">' + fmt(saveM) + '</div><div class="d">לחודש, אם עומדים ביעד</div></div>' +
       '<div><div class="l">בשנה</div><div class="v num ' + (saveM > 0 ? 'good' : '') + '">' + fmt(saveM * 12) + '</div><div class="d">מ-' + fmt(avgFlex) + ' ל-' + fmt(tFlex) + ' בחודש</div></div></div>',
       '<div class="note">היעדים לומדים: פעם בשבועיים המערכת מחשבת לכל קטגוריה "יעד נלמד" (90% מהממוצע המייצג של 6 חודשים, בלי חודשי אירועים ובלי מה שסימנת כחד-פעמי), ומזיזה את היעד חצי דרך אליו, עד 30%. קטגוריה במצב "ידני" לא זזה.</div><div class="note">היעדים צפופים: מתחת לממוצע בקטגוריות הגמישות. ' + (meData().note ? esc(meData().note) + ' ' : '') + 'הוצאות חד-פעמיות (אלקטרוניקה, העברות) מקבלות יעד 0 ומתוכננות כאירועים.</div>' +
-      '<div class="foot">עריכה: בגיליון, לשונית "יעדים". שינוי שם, סכום או אירוע חדש מופיע כאן אחרי רענון.</div>', 'איך נקבעו היעדים');
+      '<div class="foot">' + (window.HK && window.HK.call ? 'עריכת יעד של קטגוריה: לחיצה על הקטגוריה, ולמטה "היעד החודשי". אירועים ותרחישים: בגיליון, לשונית "יעדים".' : 'עריכה: בגיליון, לשונית "יעדים". שינוי שם, סכום או אירוע חדש מופיע כאן אחרי רענון.') + '</div>', 'איך נקבעו היעדים');
 
     // per category table
     var catLine = function (k) {
@@ -1034,17 +1034,39 @@
     var L = detectSubs(), act = L.filter(function (o) { return o.status === 'פעיל'; }), pend = L.filter(function (o) { return !o.status; }), rest = L.filter(function (o) { return o.status && o.status !== 'פעיל'; });
     var t = sum(act, function (o) { return o.amt; });
     var line = function (o) {
-      var key = esc(o.desc) + '|' + o.amt.toFixed(2);
-      var btns = !o.status ? '<button class="tick" data-sub="' + key + '|פעיל">✓ מנוי</button> <button class="tick" data-sub="' + key + '|לא מנוי">✗ לא מנוי</button>'
-        : o.status === 'פעיל' ? '<span class="tag g">מנוי</span> <button class="tick" data-sub="' + key + '|בוטל">בוטל</button>'
-        : '<span class="tag">' + esc(o.status) + '</span> <button class="tick" data-sub="' + key + '|">ביטול הסימון</button>';
-      return '<div class="row tx">' + catAv(o.cat) + '<span class="nm">' + esc(o.name) + '</span><span class="am">' + fmt(o.amt) + '</span>' +
-        '<span class="mt">ירד לאחרונה ב-' + dmy(o.last.date) + (o.status === 'פעיל' && !o.now ? ' · <span class="warnc">עוד לא ירד החודש</span>' : '') + '<div class="pills">' + btns + '</div></span></div>';
+      var tag = !o.status ? '<span class="tag w">לאשר</span>' : o.status === 'פעיל' ? '<span class="tag g">מנוי</span>' : '<span class="tag">' + esc(o.status) + '</span>';
+      return row(catAv(o.cat) + '<span class="subnm">' + esc(o.name) + '</span> ' + tag, fmt(o.amt),
+        'ירד לאחרונה ב-' + dmy(o.last.date) + (o.status === 'פעיל' && !o.now ? ' · <span class="warnc">עוד לא ירד החודש</span>' : '') + ' · לחיצה לעריכה',
+        ' data-subedit="' + esc(o.desc) + '"');
     };
     return box('sub', 'מנויים פעילים', act.length ? ils(t) + ' בחודש · ' + ils(t * 12) + ' בשנה' : 'זוהו ' + L.length + ' חיובים חוזרים',
       (pend.length ? '<div class="foot" style="margin:0 0 2px">לאשר: ' + pend.length + ' חיובים שחוזרים כל חודש</div>' + pend.map(line).join('') : '') +
       (act.length ? '<div class="foot" style="margin:8px 0 2px">מאושרים</div>' + act.map(line).join('') : '') + (!L.length ? '<div class="empty">לא זוהו חיובים חוזרים.</div>' : ''),
-      rest.map(line).join('') + '<div class="foot">הזיהוי: אותו בית עסק ב-3 מתוך 4 החודשים הקודמים בסכום דומה, או קטגוריית מנויים ודיגיטל. ההחלטות נשמרות בלשונית "מנויים".</div>', rest.length ? 'נדחו ובוטלו (' + rest.length + ')' : 'איך זה עובד');
+      rest.map(line).join('') + '<div class="foot">הזיהוי: אותו בית עסק ב-3 מתוך 4 החודשים הקודמים בסכום דומה, או קטגוריית מנויים ודיגיטל. לחיצה על מנוי: שינוי שם, סכום וסטטוס. ההחלטות נשמרות בלשונית "מנויים".</div>', rest.length ? 'נדחו ובוטלו (' + rest.length + ')' : 'איך זה עובד');
+  }
+
+  /** One subscription: its name (as shown everywhere), its monthly amount and its status. */
+  function subSheet(desc) {
+    var o = detectSubs().filter(function (x) { return x.desc === desc; })[0]; if (!o) return;
+    var stv = o.status, ST = [['פעיל', 'מנוי פעיל'], ['בוטל', 'בוטל'], ['לא מנוי', 'לא מנוי']]; // "no decision" ('') needs the server from 19.12 (Api.gs); the demo server is older
+    openSheet('מנוי', '<label class="fld">שם</label><input class="inp" id="sb-n" maxlength="60" value="' + esc(o.name) + '">' +
+      '<label class="fld">סכום חודשי ₪</label><input class="inp" type="number" inputmode="decimal" min="0" step="0.01" id="sb-a" value="' + (Math.round(o.amt * 100) / 100) + '">' +
+      '<label class="fld">סטטוס</label><div class="pills" id="sb-s">' + ST.map(function (x) { return '<button class="chip' + (x[0] === stv ? ' on' : '') + '" data-v="' + esc(x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="foot">ירד לאחרונה ב-' + dmy(o.last.date) + ', ' + esc(o.last.desc) + '.</div><button class="btn pri" id="sb-save">שמירה</button>', function () {
+      document.getElementById('sb-s').onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; stv = b.getAttribute('data-v'); [].forEach.call(this.children, function (c) { c.classList.toggle('on', c === b); }); };
+      document.getElementById('sb-save').onclick = function () {
+        var btn = this, nm = document.getElementById('sb-n').value.trim(), am = Math.abs(parseFloat(document.getElementById('sb-a').value));
+        if (!(am >= 0)) { toast('סכום לא תקין'); return; }
+        var jobs = [['saveSub', o.desc, stv, am]], raw = o.last.desc;
+        if (nm && nm !== o.name) jobs.push(['saveName', raw, nm === autoName(raw) ? '' : nm]);
+        btn.disabled = true; btn.textContent = 'שומר…';
+        gsRun(jobs, function () {
+          S.data.subs[o.desc] = { status: stv, amt: am };
+          if (nm && nm !== o.name) { if (nm === autoName(raw)) { delete S.names[raw]; delete S.namesK[nameKey(raw)]; } else { S.names[raw] = nm; S.namesK[nameKey(raw)] = nm; } S.data.R.forEach(function (x) { if (nameKey(x.desc) === nameKey(raw)) x.name = dispName(x.desc); }); }
+          closeSheet(); rerender(); buzz(12); toast('נשמר');
+        }, function (e) { btn.disabled = false; btn.textContent = 'שמירה'; toast('השמירה נכשלה: ' + e); });
+      };
+    });
   }
 
   // ---------- goals with progress ----------
@@ -1253,7 +1275,7 @@
       '<div><label class="fld">סכום ₪</label><input class="inp" type="number" inputmode="decimal" min="0" step="0.01" id="mn-a" placeholder="0"></div></div>' +
       '<label class="fld">תיאור</label><input class="inp" id="mn-s" placeholder="למשל: העברה בנקאית, מזומן">' +
       '<label class="fld">קטגוריה</label><select class="inp" id="mn-c">' + catOptions('לא מסווג') + '</select>' +
-      '<div class="fgrid"><div><label class="fld">מאיזה חשבון</label><input class="inp" id="mn-o" value="דיסקונט" placeholder="דיסקונט, מזומן…"></div><div><label class="fld">הערה</label><input class="inp" id="mn-n"></div></div>' +
+      '<div class="fgrid"><div><label class="fld">מאיזה חשבון</label><select class="inp" id="mn-o">' + accOptions() + '</select></div><div><label class="fld">הערה</label><input class="inp" id="mn-n"></div></div>' +
       '<button class="btn pri" id="mn-save">הוספה</button>' +
       '<div class="foot">לתנועות שלא מגיעות לבד: מזומן, או תשלום מחשבון שלא במעקב (למשל דיסקונט). נשמר בלשונית "תנועות ידניות", נכנס לחישובים מיד ולטבלה המאוחדת בהרצה הלילית.</div>', function () {
       var type = 'הוצאה';
@@ -1263,7 +1285,7 @@
       document.getElementById('mn-save').onclick = function () {
         var btn = this, d = document.getElementById('mn-d').value, a = Math.abs(parseFloat(document.getElementById('mn-a').value)), desc = document.getElementById('mn-s').value.trim();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !(a > 0) || !desc) { toast('חסר תאריך, סכום או תיאור'); return; }
-        var p = { date: d, amount: type === 'הוצאה' ? -a : a, desc: desc, cat: document.getElementById('mn-c').value, source: document.getElementById('mn-o').value.trim() || 'ידני', note: document.getElementById('mn-n').value.trim() };
+        var p = { date: d, amount: type === 'הוצאה' ? -a : a, desc: desc, cat: document.getElementById('mn-c').value, source: document.getElementById('mn-o').value || 'ידני', note: document.getElementById('mn-n').value.trim() };
         btn.disabled = true; btn.textContent = 'שומר…';
         gsRun([['addManual', p]], function (id) {
           D.R.push({ date: d, month: d.slice(0, 7), source: p.source, desc: desc, name: dispName(desc), amt: p.amount, type: typeFor(p.cat, type, p.amount), cat: p.cat, fixed: false, note: 'נוסף ידנית', id: String(id), tags: '', card: p.source });
@@ -1275,6 +1297,13 @@
   }
 
   // ---------- sheets (bottom panels) ----------
+  /** The accounts for a manual transaction: the profile's (banks first), then cash and "other". Without a profile: what the data shows. */
+  function accOptions() {
+    var A = (S.data.ACC || []).slice().sort(function (a, b) { return (a.kind === 'bank' ? 0 : 1) - (b.kind === 'bank' ? 0 : 1); });
+    var L = A.map(function (a) { return a.kind === 'card' && a.last4 ? a.source + ' ' + a.last4 : a.source; }).filter(Boolean);
+    if (!L.length) { var seen = {}; S.data.R.forEach(function (r) { var k = payKey(r); if (k && k !== 'מזומן' && !seen[k]) { seen[k] = 1; L.push(k); } }); }
+    return L.concat(['מזומן', 'אחר']).map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
+  }
   function openSheet(title, body, after) {
     document.getElementById('sh-t').textContent = title;
     document.getElementById('sh-b').innerHTML = body;
@@ -1311,8 +1340,24 @@
       '<div class="chart" style="margin-top:10px"><canvas id="ch-sheet"></canvas></div>' +
       '<div class="foot" style="margin:8px 0 2px">' + list.length + ' תנועות ב' + mName(m) + '</div>' + (list.length ? dayGroups(list.sort(byDateDesc)) : '<div class="empty">אין.</div>');
     body += '<button class="btn" data-allc="1">כל התנועות בקטגוריה, בכל התקופה</button>';
+    var canGoal = !!(window.HK && window.HK.call), gm = D.G.mode[c] === 'ידני' ? 'ידני' : '';
+    if (canGoal) body += '<div class="foot" style="margin:16px 0 4px;color:var(--text-2);font-weight:600">היעד החודשי</div>' +
+      '<div class="fgrid"><div><label class="fld">יעד ₪ בחודש</label><input class="inp" type="number" inputmode="decimal" min="0" step="10" id="gl-a" value="' + (t != null ? Math.round(t) : '') + '" placeholder="בלי יעד"></div>' +
+      '<div><label class="fld">עדכון היעד</label><div class="pills" id="gl-m"><button class="chip' + (gm ? '' : ' on') + '" data-v="">לומד לבד</button><button class="chip' + (gm ? ' on' : '') + '" data-v="ידני">ידני</button></div></div></div>' +
+      '<div class="foot">"לומד לבד": פעם בשבועיים היעד זז חצי דרך אל 90% מהממוצע. "ידני": נשאר כמו שקבעת.</div><button class="btn pri" id="gl-save">שמירת היעד</button>';
     openSheet(c, body, function () {
       var bb = document.querySelector('#sh-b [data-allc]'); if (bb) bb.onclick = function () { txSheet({ cat: c, scope: 'all' }); };
+      if (canGoal) {
+        document.getElementById('gl-m').onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; gm = b.getAttribute('data-v'); [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); };
+        document.getElementById('gl-save').onclick = function () {
+          var btn = this, raw = document.getElementById('gl-a').value.trim(), a = raw === '' ? null : Math.round(Math.abs(parseFloat(raw)));
+          if (raw !== '' && !(a >= 0)) { toast('סכום לא תקין'); return; }
+          btn.disabled = true; btn.textContent = 'שומר…';
+          gsRun([['saveGoal', { type: 'קטגוריה', name: c, month: '', amount: a, note: D.G.catNote[c] || '', mode: gm }]], function () {
+            D.G.cats[c] = a; D.G.mode[c] = gm; closeSheet(); rerender(); buzz(12); toast('היעד נשמר');
+          }, function (e) { btn.disabled = false; btn.textContent = 'שמירת היעד'; toast('השמירה נכשלה: ' + e); });
+        };
+      }
       if (!window.Chart) return;
       S.shChart = new Chart(document.getElementById('ch-sheet'), { type: 'bar', data: { labels: ms.map(function (x) { return MSHORT[+x.slice(5, 7) - 1]; }),
         datasets: [{ data: ms.map(function (x) { return Math.round(catExp(x, c)); }), backgroundColor: ms.map(function (x) { var cc = catCol(c); return x === m ? cc : cc + '66'; }), borderRadius: 4, maxBarThickness: 16 }] },
@@ -1375,7 +1420,8 @@
     var app = document.getElementById('app');
     app.onclick = function (e) {
       if (e.target.closest('a[target]')) return;
-      var t = e.target.closest('[data-m],[data-cat],[data-act],[data-bm],[data-y],[data-tabgo],[data-tx],[data-seg],[data-sub],[data-asset]'); if (!t) return;
+      var t = e.target.closest('[data-m],[data-cat],[data-act],[data-bm],[data-y],[data-tabgo],[data-tx],[data-seg],[data-sub],[data-subedit],[data-asset]'); if (!t) return;
+      if (t.hasAttribute('data-subedit')) { subSheet(t.getAttribute('data-subedit')); return; }
       if (t.hasAttribute('data-tx')) { txDetail(t.getAttribute('data-tx')); return; }
       if (t.hasAttribute('data-seg')) { var sg = t.getAttribute('data-seg').split('|'); segSheet(sg[0], sg.slice(1).join('|')); return; }
       if (t.hasAttribute('data-asset')) { assetSheet(t.getAttribute('data-asset')); return; }

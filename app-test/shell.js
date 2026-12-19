@@ -53,8 +53,32 @@
     // Telegram 8.0+: an icon on the home screen that opens the app straight away (instead of the dashboard's Safari tip)
     var canHome = has('8.0') && typeof W.addToHomeScreen === 'function';
     function body(html) { document.getElementById('sh-b').innerHTML = html; }
+    // ---------- the alerts the bot sends (the "הגדרות" tab; alerts.mjs reads it at night) ----------
+    var A = window.HK_TXT.alerts || [];
+    function alertsHtml() {
+      var s = HK.settings; if (!s) return '';
+      return '<div class="hk-head">' + esc(T.alertsHead) + '</div><p class="hk-dim hk-intro">' + esc(T.alertsIntro) + '</p><div class="card hk-dev hk-set">' +
+        A.map(function (x) {
+          var k = x[0], v = s[k];
+          return x[2] === 'n' ? '<label class="hk-srow hk-sub"><span>' + esc(x[1]) + '</span><input class="inp" type="number" inputmode="decimal" step="any" data-hkset="' + k + '" value="' + esc(v) + '"></label>'
+            : '<label class="hk-srow"><span>' + esc(x[1]) + '</span><input type="checkbox" data-hkset="' + k + '"' + (v ? ' checked' : '') + '></label>';
+        }).join('') + '<button type="button" class="hk-btn" data-hksave="1">' + esc(T.save) + '</button></div><div class="hk-head">' + esc(T.devicesHead) + '</div>';
+    }
+    function saveAlerts(b) {
+      var ch = {}, bad = false;
+      [].forEach.call(document.querySelectorAll('#sh-b [data-hkset]'), function (el) {
+        var k = el.getAttribute('data-hkset'), v = el.type === 'checkbox' ? el.checked : parseFloat(el.value);
+        if (el.type !== 'checkbox' && !isFinite(v)) bad = true;
+        if (v !== HK.settings[k]) ch[k] = v;
+      });
+      if (bad) { b.textContent = T.badNum; return; }
+      if (!Object.keys(ch).length) { b.textContent = T.saved; return; }
+      b.disabled = true; b.textContent = T.saving;
+      HK.call('saveSettings', { changes: ch }).then(function (r) { if (r && r.settings) HK.settings = r.settings; b.disabled = false; b.textContent = T.saved; },
+        function (e) { if (e.code === 'auth') return HK.onAuthLost(); b.disabled = false; b.textContent = e.code === 'bad_request' ? T.badNum : errText(e); });
+    }
     function openDevices() {
-      document.getElementById('sh-t').textContent = T.title;
+      document.getElementById('sh-t').textContent = T.settings;
       body('<div class="card hk-dev"><p class="hk-dim">' + esc(T.loading) + '</p></div>');
       sheet.classList.add('on'); document.getElementById('scrim').classList.add('on');
       load();
@@ -64,7 +88,7 @@
         if (!sheetOpen()) return;
         list = list || [];
         var others = list.filter(function (d) { return !d.current; }).length;
-        body('<p class="hk-dim hk-intro">' + esc(T.intro) + '</p>' + list.map(function (d) {
+        body(alertsHtml() + '<p class="hk-dim hk-intro">' + esc(T.intro) + '</p>' + list.map(function (d) {
           return '<div class="card hk-dev"><div class="hk-row"><b>' + esc(d.label || T.unnamed) + '</b>' + (d.current ? '<span class="hk-tag">' + esc(T.thisOne) + '</span>' : '') + '</div>' +
             '<p class="hk-dim">' + esc(T.since) + day(d.created) + ' · ' + esc(T.seen) + ' ' + day(d.seen) + '</p>' +
             '<button type="button" class="hk-btn" data-hkrev="' + esc(d.id) + '"' + (d.current ? ' data-hkself="1"' : '') + '>' + esc(d.current ? T.revokeSelf : T.revoke) + '</button></div>';
@@ -75,6 +99,7 @@
     // every revoke asks twice on the same button: the first tap arms it, the second within 4 seconds acts
     document.getElementById('sh-b').addEventListener('click', function (e) {
       if (e.target.closest('[data-hkhome]')) { try { W.addToHomeScreen(); } catch (x) {} return; }
+      var sv = e.target.closest('[data-hksave]'); if (sv) { if (!sv.disabled) saveAlerts(sv); return; }
       var b = e.target.closest('[data-hkrev],[data-hkall]'); if (!b || b.disabled) return;
       if (!b.hasAttribute('data-armed')) {
         b.setAttribute('data-armed', '1'); b.dataset.was = b.textContent; b.textContent = T.sure; b.classList.add('hk-armed');

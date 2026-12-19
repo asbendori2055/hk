@@ -51,7 +51,8 @@
     saveTx: function (o) { return o; },
     saveName: function (raw, name) { return { raw: raw, name: name }; },
     saveSub: function (name, status, amount) { return { name: name, status: status, amount: amount }; },
-    addManual: function (p) { return p; }
+    addManual: function (p) { return p; },
+    saveGoal: function (o) { return o; }
   };
   var UNWRAP = { addManual: function (d) { return d && d.id; } }; // the API answers {id}, Code.gs answered the bare id
   function runner(ok, bad) {

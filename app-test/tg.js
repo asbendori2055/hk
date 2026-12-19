@@ -86,6 +86,7 @@
     ask(true);
   };
   HK.onData = function (d) {
+    if (d && d.settings) HK.settings = d.settings; // for the settings sheet (shell.js)
     if (d && d.api && d.api.minPage > (C.PAGE_VER || 0)) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = T.err.old_page; document.body.appendChild(t); }
   };
   function start() {
