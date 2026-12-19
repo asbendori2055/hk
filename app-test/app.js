@@ -298,6 +298,8 @@
     var R = d.rows.map(function (r) { return { date: toIso(r[0]), month: r[1], source: r[2], desc: r[3], name: dispName(r[3]), amt: r[4], type: r[5], cat: r[6], fixed: (r[7] === 'כן' || FIXCAT[r[6]] === 1) && !NOFIX[r[6]] && !r[13], note: r[8],
       id: r[9] || ('row-' + r[0] + '-' + r[3] + '-' + r[4]), tags: r[10] || '', card: cardOf(r[9], r[2]), parent: r[11] || '', bill: toIso(r[12]) || toIso(r[0]), inst: instOf(r[13]), buy: r[14] || '' }; });
     var months = Array.from(new Set(R.map(function (r) { return r.month; }))).sort();
+    // a new sheet has no rows yet: the current month stands in, so every tab has a month to show (empty, not broken)
+    if (!months.length) months.push(String(d.today || new Date().toISOString()).slice(0, 7));
     var bankDates = R.filter(function (r) { return isBank(r.source); }).map(function (r) { return r.date; }).sort();
     var bankFirst = bankDates[0] || null;
     var bankFull = bankFirst ? (bankFirst.slice(8, 10) === '01' ? bankFirst.slice(0, 7) : addM(bankFirst.slice(0, 7), 1)) : null;
@@ -420,6 +422,7 @@
     var niX = isCur ? niExpected(m) : 0, withNI = S.withNI && niX > 0;
     if (withNI) { I += niX; N = I - E; }
     var h = header('הכסף שלי', mName(m) + (isCur ? ' · נכון ל-' + dmy(D.today) : ''), true);
+    if (!D.R.length) return h + firstDay();
 
     // 1. strip
     var mE = rowsOf(m, 'הוצאה');
@@ -519,6 +522,17 @@
       '<button class="btn" data-act="manual">+ הוספת תנועה ידנית (מזומן, חשבון אחר)</button>', '');
     return h;
   }
+  // a brand-new sheet, before the first nightly run and before any manual entry: one calm card instead of empty sums and charts
+  function firstDay() {
+    var D = S.data, warn = D.fresh.filter(function (f) { return f.status.indexOf('⚠') >= 0; });
+    return box('first', 'עוד אין כאן תנועות', '', '<div class="empty">התנועות מהבנק ומהכרטיסים יופיעו כאן אחרי המשיכה הלילית הראשונה. מאותו רגע כל הלשוניות מתמלאות לבד.</div>' +
+      '<div class="foot">בינתיים אפשר להוסיף תנועה ידנית: מזומן, או תשלום מחשבון שלא במעקב.</div>' +
+      warn.map(function (f) { return '<div class="note warn" style="margin-top:8px"><b>' + esc(f.source) + '</b> ' + esc(f.detail || 'לא עודכן') + '</div>'; }).join('') +
+      '<button class="btn" data-act="manual">+ הוספת תנועה ידנית</button>', '');
+  }
+  // the same, for the tabs that are built from the transactions
+  function noRows() { return box('norows', 'עוד אין נתונים', '', '<div class="empty">הלשונית הזו נבנית מהתנועות. היא תתמלא אחרי המשיכה הלילית הראשונה, או אחרי שתוסיפי תנועה ידנית בלשונית "החודש".</div>', ''); }
+
   // ---------- data model v2: installments, cards billed once a month, several bank accounts ----------
   function instOf(v) { var m = /^(\d+)\/(\d+)$/.exec(String(v || '')); return m ? { n: +m[1], of: +m[2] } : null; }
   // the profile's card a row belongs to (by the company and last digits in its id), or null
@@ -666,7 +680,7 @@
     var D = S.data, G = D.G, c = cur();
     var base = prev6(c); // 6 complete months before the current one
     var h = header('תקציב ויעדים', 'ממוצע: ' + (base.length ? mName(base[base.length - 1], true) + '–' + mName(base[0], true) : '—'), false);
-    if (!Object.keys(G.cats).length) return h + box('nob', 'אין יעדים עדיין', '', '<div class="empty">היעדים נקראים מלשונית "יעדים" בגיליון.</div>', '');
+    if (!Object.keys(G.cats).length) return h + box('nob', 'אין יעדים עדיין', '', '<div class="empty">' + (window.HK && window.HK.call ? 'יעד חודשי לקטגוריה: לחיצה על הקטגוריה בלשונית "החודש", ולמטה "היעד החודשי". הקטגוריות מופיעות שם אחרי שיש תנועות.' : 'היעדים נקראים מלשונית "יעדים" בגיליון.') + '</div>', '');
     var avgOf = function (cat) { return base.length ? sum(base, function (x) { return catExp(x, cat); }) / base.length : 0; };
     var cats = Object.keys(G.cats);
     // categories seen in the data without a target
@@ -790,6 +804,7 @@
     var cats = Object.keys(tot).sort(function (a, b) { return tot[b] - tot[a]; });
     var all = sum(ms, exp), active = ms.filter(function (x) { return exp(x) > 0; }).length;
     var h = header('השנה במבט אחד', mName(ms[ms.length - 1], true) + ' עד ' + mName(ms[0], true), false);
+    if (!D.R.length) return h + noRows();
     h += box('yk', 'סיכום 12 חודשים', '', '<div class="strip s4">' +
       '<div><div class="l">הוצאות</div><div class="v num">' + fmt(all) + '</div></div>' +
       '<div><div class="l">ממוצע חודשי</div><div class="v num">' + fmt(active ? all / active : 0) + '</div><div class="d">' + active + ' חודשים פעילים</div></div>' +
@@ -827,7 +842,7 @@
     var ms = D.months.filter(function (m) { return m.slice(0, 4) === y && incKnown(m); });
     var h = header('מאקרו', 'הכנסות, הוצאות וחיסכון · ' + y, false);
     h += '<div class="chips">' + years.map(function (x) { return '<button class="chip' + (x === y ? ' on' : '') + '" data-y="' + x + '">' + x + '</button>'; }).join('') + '</div>';
-    if (!ms.length) return h + box('mx0', 'אין נתונים', '', '<div class="empty">אין חודשים עם הכנסות ידועות בשנה הזו. ההכנסות מגיעות מהעו"ש, שיש לו ייצוא מ' + (D.bankFull ? mName(D.bankFull) : '—') + '.</div>', '');
+    if (!ms.length) return h + box('mx0', 'אין נתונים', '', '<div class="empty">אין חודשים עם הכנסות ידועות בשנה הזו. ההכנסות מגיעות מהעו"ש' + (D.bankFull ? ', שיש לו ייצוא מ' + mName(D.bankFull) : ', ויופיעו כאן אחרי המשיכה הראשונה ממנו') + '.</div>', '');
     var I = sum(ms, inc), E = sum(ms, exp), N = I - E, goal = D.G.saveGoal;
     var monthsInYear = 12, expected = goal ? goal * ms.length / monthsInYear : null;
     h += box('mk', 'חיסכון ' + y, ms.length + ' חודשים: ' + mName(ms[0], true) + '–' + mName(ms[ms.length - 1], true), '<div class="strip s4">' +
@@ -901,6 +916,7 @@
     var act = D.I.filter(function (x) { return x.status === 'פעיל'; });
     var mCost = sum(act, function (x) { return x.cost; });
     var soon = act.filter(function (x) { return x.end && daysTo(x.end) >= 0 && daysTo(x.end) <= 30; });
+    if (!D.I.length) return h + box('ik', 'ביטוחים', '', '<div class="empty">אין ביטוחים רשומים. אפשר לרשום אותם בלשונית "ביטוחים" בגיליון.</div>', '');
     var cats = {}; D.I.forEach(function (x) { (cats[x.cat] = cats[x.cat] || []).push(x); });
     h += box('ik', 'ביטוחים', '', '<div class="strip s4"><div><div class="l">עלות חודשית</div><div class="v num">' + ils(mCost) + '</div><div class="d">מעוגל; באגורות בפירוט</div></div>' +
       '<div><div class="l">בשנה</div><div class="v num">' + ils(mCost * 12) + '</div></div>' +
@@ -923,7 +939,7 @@
   function stampLine() {
     var D = S.data, f = {}; D.fresh.forEach(function (x) { f[x.source] = x; });
     var card = f['כרטיסים (מקס וישראכרט)'], bank = f['עו"ש One Zero'];
-    return 'נתונים מ-' + (D.built ? dmy(D.built.slice(0, 10)) + ' ' + D.built.slice(11, 16) : '—') + (card && card.last ? ' · כרטיסים עד ' + dmy(card.last) : '') + (bank && bank.last ? ' · עו"ש עד ' + dmy(bank.last) : '') + (S.refreshing ? ' · מרענן…' : '');
+    return (D.built ? 'נתונים מ-' + dmy(D.built.slice(0, 10)) + ' ' + D.built.slice(11, 16) : D.R.length ? 'נתונים מ-—' : 'עוד לא הייתה משיכה לילית') + (card && card.last ? ' · כרטיסים עד ' + dmy(card.last) : '') + (bank && bank.last ? ' · עו"ש עד ' + dmy(bank.last) : '') + (S.refreshing ? ' · מרענן…' : '');
   }
   function addDays(iso, k) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + k); return d.toISOString().slice(0, 10); }
   function monthsBetween(a, b) { return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7)); }
